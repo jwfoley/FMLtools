@@ -18,19 +18,20 @@ DEFAULT_WOBBLE = 1 # documented for MspJI
 @click.option('-s', '--same_strand_offset', type = int, default = DEFAULT_SAME_STRAND_OFFSET, help = 'how many bases in the 3\' direction the first base of the read should be from the 5\' end of the motif, if the read is on the same strand as the target region (default %i; use 14 for LpnPI/FspEI motifs)' % DEFAULT_SAME_STRAND_OFFSET)
 @click.option('-o', '--opposite_strand_offset', type = int, default = DEFAULT_OPPOSITE_STRAND_OFFSET, help = '3\'-oriented offset if read and target region are on opposite strands (default %i; use 16 for LpnPI/FspEI motifs)' % DEFAULT_OPPOSITE_STRAND_OFFSET)
 @click.option('-w', '--wobble', type = int, default = DEFAULT_WOBBLE, help = 'how far downstream from the expected position the cut site may \'wobble\', opposite strand only (default %i)' % DEFAULT_WOBBLE)
+@click.option('-d', '--dedup', is_flag = True, help = 'don\'t count reads marked as duplicate (I recommend to ignore this option and count them)')
 @click.option('-z', '--zeroes', is_flag = True, help = 'output all motif counts including zeroes')
 @click.option('-q', '--quiet', is_flag = True, help = 'don\'t show progress bar')
 @click.argument('region_bed', type = click.File('r'))
 @click.argument('alignment_bam', required = False, default = '-')
 @click.argument('out_bed', required = False, type = click.File('w'), default = click.open_file('-', 'w'))
-def count_methyl_hits (region_bed, out_bed, alignment_bam, same_strand_offset, opposite_strand_offset, wobble, zeroes, quiet):
+def count_methyl_hits (region_bed, out_bed, alignment_bam, same_strand_offset, opposite_strand_offset, wobble, zeroes, dedup, quiet):
 	'''
 	Given a BAM file of alignments and a BED file of target regions (restriction motif sites), count the number of alignments that start a specified distance from target regions (correct digestions).
 	'''
 
 	sam_file = pysam.Samfile(alignment_bam, 'rb')
-	alignment_stream = gen.SamStream(filter(lambda alignment: 
-		not alignment.is_duplicate and
+	alignment_stream = gen.SamStream(filter(lambda alignment:
+		((not dedup) or (not alignment.is_duplicate)) and
 		not alignment.is_secondary and
 		not alignment.is_supplementary,
 		sam_file
